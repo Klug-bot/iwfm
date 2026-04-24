@@ -162,6 +162,7 @@ def map_params_gw(param_type, param_values, node_coords, layers, bounding_poly, 
 
 if __name__ == "__main__":
     import sys
+    from pathlib import Path
     import numpy as np
     import iwfm
     import iwfm.gis as igis
@@ -173,18 +174,15 @@ if __name__ == "__main__":
     point_width_default = 100
     point_width = point_width_default
 
-
     args = sys.argv
 
-# TODO: Change to get Simulation file name, and get Groundwater.dat file name from Simulation file
-
     if len(args) > 1:  # arguments are listed on the command line
-        gw_file   = args[1]         # groundwate.dat file
+        sim_file  = args[1]         # simulation main file
         pre_file  = args[2]         # preprocessor.in file
         basename  = args[3]         # output file base name
         format    = args[4].lower() # output file format: eps, jpeg, jpg, pdf, pgf, png, ps, raw, rgba, svg, svgz, tif, tiff, webp
 
-        if(len(args) > 4): 
+        if len(args) > 5:
             point_width = int(args[5])  # point width
         else:
             point_width = 25
@@ -192,17 +190,20 @@ if __name__ == "__main__":
             point_width = point_width_default  # default point width
 
     else:  # get everything form the command line
-        gw_file   = input('IWFM Groundwater.dat file name: ')
+        sim_file  = input('IWFM Simulation main file name: ')
         pre_file  = input('IWFM Preprocessor file name: ')
         basename  = input('Output file base name: ')
         format    = input('Output file format (pdf, png, tiff): ').lower()
 
-    iwfm.file_test(gw_file)
+    iwfm.file_test(sim_file)
     iwfm.file_test(pre_file)
 
     idb.exe_time()  # initialize timer
 
-# TODO: Put path into pre_files, sim_files and add to Preprocessor and Simulation file names when calling read functions
+    sim_files, sim_have_lake = iwfm.iwfm_read_sim_file(sim_file)
+    sim_dir = Path(sim_file).parent
+    gw_file = str(sim_dir / sim_files['gw_file'].replace('\\', '/'))
+    iwfm.file_test(gw_file)
 
     pre_files, have_lake = iwfm.iwfm_read_preproc(pre_file)
 
