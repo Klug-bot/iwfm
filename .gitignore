@@ -40,3 +40,5 @@ test_logs/
 
 # aider files
 .aider*
+.venv/
+.venv/

@@ -102,7 +102,7 @@ def iwfm_adj_crops(
             # reduce ag area and add to NV area
             if ag2nv < 1 and area_ag > 0:
                 ag_start = sum(npag_table[i][elem])
-                temp = [round(j * ag2nv, 2) for k in npag_table[i][elem]]
+                temp = [round(k * ag2nv, 2) for k in npag_table[i][elem]]
                 npag_table[i][elem] = temp
                 ag_change = ag_start - sum(npag_table[i][elem])
                 nvrv_table[i][elem][0] = round(nvrv_table[i][elem][0] + ag_change, 2)
@@ -110,7 +110,7 @@ def iwfm_adj_crops(
             # reduce ag area and add to Urban area
             if ag2ur < 1 and area_ag > 0:
                 ag_start = sum(npag_table[i][elem])
-                temp = [round(j * ag2ur, 2) for k in npag_table[i][elem]]
+                temp = [round(k * ag2ur, 2) for k in npag_table[i][elem]]
                 npag_table[i][elem] = temp
                 ag_change = ag_start - sum(npag_table[i][elem])
                 urban_table[i][elem][0] = round(urban_table[i][elem][0] + ag_change, 2)
