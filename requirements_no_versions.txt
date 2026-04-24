@@ -4,7 +4,7 @@ dbfread
 fiona
 folium
 fpdf
-GDAL
+GDAL==3.8.4
 geocoder
 geojson
 geopandas

@@ -21,9 +21,6 @@
 def nearest_node(point, node_set):
     ''' nearest_node() - Find the nearest node to a point from the node array
 
-    ** INCOMPLETE **
-    TODO: NEED TO UPDATE TO READ WELL FILE 
-
     Parameters
     ----------
     point : tuple
@@ -71,14 +68,15 @@ if __name__ == '__main__':
 
     idb.exe_time()  # initialize timer
     node_coord, node_list, factor = iwfm.iwfm_read_nodes(node_file)
-    # read list of points from well file
-    # ** TODO: NEED TO ADD THIS PART **
-    print(f'  ** NEED TO UPDATE nearest_node.py TO READ WELL FILE ')
-    print(f'  ** EXITING')
-    sys.exit()
 
-    # Dead code - unreachable after sys.exit() and uses undefined variables (point, node_set)
+    # read list of points from well file
+    from iwfm.read_wells import read_wells
+    well_dict = read_wells(well_file, verbose=verbose)
+
     # cycle through points for nearest node
-    # nearest = iwfm.nearest_node(point, node_set)
-    #
-    # idb.exe_time()  # print elapsed time
+    for name, well_info in well_dict.items():
+        point = (well_info.x, well_info.y)
+        nearest = nearest_node(point, node_coord)
+        print(f'Well: {name:15} Nearest node: {nearest}')
+
+    idb.exe_time()  # print elapsed time
