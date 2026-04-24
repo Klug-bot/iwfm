@@ -124,3 +124,21 @@ def test_file_validate_path_exits_when_target_is_directory(tmp_path, monkeypatch
         iwfm.file_validate_path(str(target_dir))
 
 
+
+def test_file_rename_dest_exists_force_remove_error(tmp_path, monkeypatch, caplog):
+    src = tmp_path / "a.txt"
+    dst = tmp_path / "b.txt"
+    src.write_text("s")
+    dst.write_text("d")
+
+    def mock_remove(*args, **kwargs):
+        raise OSError("mocked os.remove error")
+
+    import os
+    monkeypatch.setattr(os, "remove", mock_remove)
+
+    with pytest.raises(OSError, match="mocked os.remove error"):
+        iwfm.file_rename(str(src), str(dst), force=1)
+
+    assert "file_rename: failed to remove existing" in caplog.text
+    assert "mocked os.remove error" in caplog.text
