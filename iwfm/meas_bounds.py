@@ -23,8 +23,6 @@ def meas_bounds(gwhyd_obs):
     ''' meas_bounds() - Determine the earliest and latest measurement dates 
         for a group of head observations in a linear list gwhyd_obs
 
-    TODO: incomplete - finish this
-
     Parameters
     ----------
     gwhyd_obs : str
@@ -38,19 +36,7 @@ def meas_bounds(gwhyd_obs):
 
     '''
 
-    well_names, earliest, latest = [], [], []
-
-    # Dead code - commented out due to undefined variables (incomplete implementation)
-    # get the info from the first line
-    # temp = gwhyd_obs[0].split()  # Fixed: added parentheses
-    # with open(filename) as f:  # Error: 'filename' undefined - needs to be passed as parameter
-    #     line = f.readline().split()  # Fixed: changed readline(f) to f.readline()
-    #     well_name_temp = line[0]  # Fixed: changed line(0) to line[0]
-    #  early_temp      =
-    #  late_temp       =
-    #    for i in range(0,len(gwhyd_obs[j])):
-    #      date_temp.append(datetime.datetime.strptime(gwhyd_obs[j][i][0],'%m/%d/%Y'))
-    #      sim_temp.append(gwhyd_obs[j][i][col])
-    #    sim_dates.append(date_temp)
-    #    sim_heads.append(sim_temp)
-    print(f'  *** iwfm.meas_bounds.py: meas_bounds() not implemented yet ***')
+    raise NotImplementedError(
+        "meas_bounds() is not implemented yet. It requires deeper architectural "
+        "changes or significant code additions to be fully functional."
+    )
