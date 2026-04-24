@@ -16,19 +16,12 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 # -----------------------------------------------------------------------------
 
-# TODO: Incomplete
-# NOTE: This function uses undefined IDW() function which needs to be imported or defined
+from iwfm.calib.idw import idw
 
 def gw_well_lay_elev(self, d_wellinfo, debug=0):
     ''' gw_well_lay_elev() - Find layer elevations at each well using node
         elevation data. Inverse Distance Weighting is used to determine the
         elevations.
-
-    ** INCOMPLETE **
-    TODO:
-      - Find layer elevations at each well using node elevation data.
-      - Import or define IDW() function (Inverse Distance Weighting)
-
 
     Parameters
     ----------
@@ -75,7 +68,7 @@ def gw_well_lay_elev(self, d_wellinfo, debug=0):
 
         if debug:
             print(f'      =>  aquifer_top elevs: \t{elevs}')
-        result_aqtop = IDW(
+        result_aqtop = idw(
             x, y, elem, self.nnodes, self.nlayers, nodexy, elevs, debug
         )  # Top of each aquifer layer at well
         well_elevs = [result_aqtop]
@@ -85,7 +78,7 @@ def gw_well_lay_elev(self, d_wellinfo, debug=0):
         elevs = [self.aquifer_bottom[self.nodeno[node]] for node in self.nnodes] # aquifer bottom for these nodes
         if debug:
             print(f'      =>  aquifer_bottom elevs: \t{elevs}')
-        result_aqbot = IDW(
+        result_aqbot = idw(
             x, y, elem, self.nnodes, self.nlayers, nodexy, elevs, debug
         )  # Bottom of each aquifer layer at well
         well_elevs.append(result_aqbot)
@@ -95,7 +88,7 @@ def gw_well_lay_elev(self, d_wellinfo, debug=0):
         elevs = [self.aquitard_top[self.nodeno[node]] for node in self.nnodes] # aquitard top for these nodes
         if debug:
             print(f'      =>  aquitard_top elevs: \t{elevs}')
-        result_attop = IDW(
+        result_attop = idw(
             x, y, elem, self.nnodes, self.nlayers, nodexy, elevs, debug
         )  # Top of each aquitard layer at well
         well_elevs.append(result_attop)
@@ -105,7 +98,7 @@ def gw_well_lay_elev(self, d_wellinfo, debug=0):
         elevs = [self.aquitard_bottom[self.nodeno[node]] for node in self.nnodes] # aquitard bottom for these nodes
         if debug:
             print(f'      =>  aquitard_bottom elevs: \t{elevs}')
-        result_atbot = IDW(
+        result_atbot = idw(
             x, y, elem, self.nnodes, self.nlayers, nodexy, elevs, debug
         )  # Bottom of each aquitard layer at well
         well_elevs.append(result_atbot)
@@ -152,6 +145,4 @@ def gw_well_lay_elev(self, d_wellinfo, debug=0):
                     #
                     # end subroutine layerelevation
                     #!-----------------------------------------------------------------------------!
-    if debug:
-        print('\n  ** incomplete: gw_well_lay_elev.py  **\n')
     return new_d_wellinfo

@@ -19,17 +19,6 @@
 
 
 
-def test_gw_well_lay_elev_has_todo():
-    '''Test that function has TODO comment about IDW function (verifies fix).'''
-    # This verifies the fix: added TODO note about undefined IDW function
-    from iwfm import gw_well_lay_elev
-    import inspect
-
-    source = inspect.getsource(gw_well_lay_elev)
-    # Should have TODO comment about IDW
-    assert 'TODO' in source or 'IDW' in source
-
-
 def test_gw_well_lay_elev_function_exists():
     '''Test that gw_well_lay_elev function is defined.'''
     from iwfm import gw_well_lay_elev
@@ -50,15 +39,12 @@ def test_gw_well_lay_elev_function_signature():
     assert 'debug' in params
 
 
-def test_gw_well_lay_elev_is_incomplete():
-    '''Test that function is marked as incomplete due to IDW dependency.'''
+def test_gw_well_lay_elev_imports_idw():
+    '''Test that idw function is available in the module.'''
+    import sys
     from iwfm import gw_well_lay_elev
-    import inspect
 
-    source = inspect.getsource(gw_well_lay_elev)
-    # Function uses IDW which is not defined
-    assert 'IDW' in source
-
-
-# Note: Cannot test actual functionality since IDW function is not implemented
-# This is documented in the TODO comment added during the fix
+    # Get the module where the function is defined
+    mod = sys.modules[gw_well_lay_elev.__module__]
+    assert hasattr(mod, 'idw')
+    assert callable(mod.idw)
