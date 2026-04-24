@@ -471,12 +471,22 @@ def extract_data_to_csv(excel_file):
 
 
 if __name__ == "__main__":
-    # TODO: Add command line arguments
-
+    import argparse
     from iwfm.debug import parse_cli_flags
 
     verbose, debug = parse_cli_flags()
-    year = input("Which year's CVP END OF WATER YEAR REPORT would you like? ")
+
+    parser = argparse.ArgumentParser(
+        description="Fetch USBR CVP End of Water Year Report",
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument('year', nargs='?', help="Year of CVP END OF WATER YEAR REPORT")
+    args, unknown = parser.parse_known_args()
+
+    if args.year:
+        year = args.year
+    else:
+        year = input("Which year's CVP END OF WATER YEAR REPORT would you like? ")
 
     pdf_url = f'https://www.usbr.gov/mp/cvo/vungvari/dayrpt09_{year}.pdf'
     
