@@ -245,9 +245,6 @@ def iwfm_read_gw(gw_file, verbose=False):
         line_index += ndp * layers
 
         # parameter arrays unavailable — interpolation not yet implemented
-        # TODO: implement parametric grid → model node interpolation:
-        #   - read preprocessor node file for model node (x, y) coordinates
-        #   - interpolate Kh, Ss, Sy, Kq, Kv from parametric nodes to model nodes
         logger.warning(
             f'{gw_file}: parametric grid (NGROUP={ngroup}) — '
             'aquifer parameters not interpolated to model nodes; '
