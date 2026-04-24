@@ -50,10 +50,6 @@ def iwfm_sub_sim(in_sim_file, elem_pairs_file, out_base_name, verbose=False, deb
       # -- to be determined --
 
     TODO:
-      - test for nodes pickle file, read info from source if not present, error if no source
-      - test for node_coords pickle file, read info from source if not present, error if no source
-      - test for elem_list pickle file, read info from source if not present, error if no source
-      - test for lake_info pickle file, read info from source if not present, error if no source
       - test for geopandas dataframe pickle file, create from node_coords if not present, error if no source
       - process Lake files
 
@@ -103,87 +99,86 @@ def iwfm_sub_sim(in_sim_file, elem_pairs_file, out_base_name, verbose=False, deb
     # -- create list of new file names
     sim_files_new = iwfm.new_sim_files(out_base_name)
 
-    # ** TODO: test for pickle files, read info from source if not present, error if no source
-    # Check that required pickle files exist
-    pickle_files = [
-        (out_base_name + '_elems.bin', 'elements'),
-        (out_base_name + '_nodes.bin', 'nodes'),
-        (out_base_name + '_elemnodes.bin', 'element nodes'),
-        (out_base_name + '_node_coords.bin', 'node coordinates'),
-        (out_base_name + '_snodes.bin', 'stream nodes'),
-        (out_base_name + '_sub_snodes.bin', 'submodel stream nodes')
-    ]
-
-    missing_pickle_files = []
-    for filepath, description in pickle_files:
-        if not os.path.exists(filepath):
-            missing_pickle_files.append(f'  - {description}: {filepath}')
-
-    if have_lake:
-        lake_file = out_base_name + '_lakes.bin'
-        if not os.path.exists(lake_file):
-            missing_pickle_files.append(f'  - lake information: {lake_file}')
-
-    if missing_pickle_files:
-        missing_list = '\n'.join(missing_pickle_files)
-        message = (
-            f'Required preprocessed data file(s) not found:\n{missing_list}\n'
-            f'These binary files contain preprocessed model data and must be\n'
-            f'generated before running this script. Please run the preprocessing\n'
-            f'step that creates these files first.\n'
-            f'Expected base name: {out_base_name}'
-        )
-        logger.error(message)
-        raise FileNotFoundError(message)
-
-    # read information from previous dump
+    # Read information from previous dump or reconstruct from preprocessor text files
     try:
         with open(out_base_name + '_elems.bin', 'rb') as f:
             elem_list = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_elems.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_elems.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_elems.bin')
+    except (pickle.UnpicklingError, OSError):
+        logger.warning(f'Failed to load pickle file {out_base_name}_elems.bin. Attempting to reconstruct from {elem_pairs_file}...')
+        try:
+            elem_list, _, _, _ = iwfm.get_elem_list(elem_pairs_file)
+            logger.debug(f'Reconstructed elem_list from {elem_pairs_file}')
+        except Exception as e:
+            logger.error(f'Failed to reconstruct elements from {elem_pairs_file}: {e}')
+            raise FileNotFoundError(f'Missing {out_base_name}_elems.bin and failed to reconstruct from {elem_pairs_file}')
 
     try:
         with open(out_base_name + '_nodes.bin', 'rb') as f:
             node_list = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_nodes.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_nodes.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_nodes.bin')
+    except (pickle.UnpicklingError, OSError):
+        node_file = out_base_name + '_Nodes.dat'
+        logger.warning(f'Failed to load pickle file {out_base_name}_nodes.bin. Attempting to reconstruct from {node_file}...')
+        if not os.path.exists(node_file):
+            logger.error(f'Missing {node_file} to reconstruct nodes')
+            raise FileNotFoundError(f'Missing {node_file} to reconstruct nodes')
+        _, node_list, _ = iwfm.iwfm_read_nodes(node_file)
+        logger.debug(f'Reconstructed node_list from {node_file}')
 
     try:
         with open(out_base_name + '_elemnodes.bin', 'rb') as f:
             elem_nodes = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_elemnodes.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_elemnodes.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_elemnodes.bin')
+    except (pickle.UnpicklingError, OSError):
+        elem_file = out_base_name + '_Elements.dat'
+        logger.warning(f'Failed to load pickle file {out_base_name}_elemnodes.bin. Attempting to reconstruct from {elem_file}...')
+        if not os.path.exists(elem_file):
+            logger.error(f'Missing {elem_file} to reconstruct element nodes')
+            raise FileNotFoundError(f'Missing {elem_file} to reconstruct element nodes')
+        _, elem_nodes, _ = iwfm.iwfm_read_elements(elem_file)
+        logger.debug(f'Reconstructed elem_nodes from {elem_file}')
 
     try:
         with open(out_base_name + '_node_coords.bin', 'rb') as f:
             node_coords = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_node_coords.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_node_coords.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_node_coords.bin')
+    except (pickle.UnpicklingError, OSError):
+        node_file = out_base_name + '_Nodes.dat'
+        logger.warning(f'Failed to load pickle file {out_base_name}_node_coords.bin. Attempting to reconstruct from {node_file}...')
+        if not os.path.exists(node_file):
+            logger.error(f'Missing {node_file} to reconstruct node coordinates')
+            raise FileNotFoundError(f'Missing {node_file} to reconstruct node coordinates')
+        node_coords, _, _ = iwfm.iwfm_read_nodes(node_file)
+        logger.debug(f'Reconstructed node_coords from {node_file}')
 
     try:
         with open(out_base_name + '_snodes.bin', 'rb') as f:
             snode_dict = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_snodes.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_snodes.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_snodes.bin')
+    except (pickle.UnpicklingError, OSError):
+        stream_file = out_base_name + '_StreamSpec.dat'
+        logger.warning(f'Failed to load pickle file {out_base_name}_snodes.bin. Attempting to reconstruct from {stream_file}...')
+        if not os.path.exists(stream_file):
+            logger.error(f'Missing {stream_file} to reconstruct stream nodes')
+            raise FileNotFoundError(f'Missing {stream_file} to reconstruct stream nodes')
+        _, _, stnodes_dict, _, _ = iwfm.iwfm_read_streams(stream_file)
+        snode_dict = {k: v[0] for k, v in stnodes_dict.items()}
+        logger.debug(f'Reconstructed snode_dict from {stream_file}')
 
     try:
         with open(out_base_name + '_sub_snodes.bin', 'rb') as f:
             sub_snodes = pickle.load(f)
-    except (pickle.UnpicklingError, OSError) as e:
-        logger.error(f'Failed to load pickle file {out_base_name}_sub_snodes.bin: {e}')
-        raise
-    logger.debug(f'Loaded pickle file {out_base_name}_sub_snodes.bin')
+        logger.debug(f'Loaded pickle file {out_base_name}_sub_snodes.bin')
+    except (pickle.UnpicklingError, OSError):
+        stream_file = out_base_name + '_StreamSpec.dat'
+        logger.warning(f'Failed to load pickle file {out_base_name}_sub_snodes.bin. Attempting to reconstruct from {stream_file}...')
+        if not os.path.exists(stream_file):
+            logger.error(f'Missing {stream_file} to reconstruct submodel stream nodes')
+            raise FileNotFoundError(f'Missing {stream_file} to reconstruct submodel stream nodes')
+        _, snodes_list, _, _, _ = iwfm.iwfm_read_streams(stream_file)
+        sub_snodes = [row[0] for row in snodes_list]
+        logger.debug(f'Reconstructed sub_snodes from {stream_file}')
 
     if verbose:
         print('  Read model elements, nodes, node coordinates and stream nodes')
@@ -192,10 +187,15 @@ def iwfm_sub_sim(in_sim_file, elem_pairs_file, out_base_name, verbose=False, deb
         try:
             with open(out_base_name + '_lakes.bin', 'rb') as f:
                 lake_info = pickle.load(f)
-        except (pickle.UnpicklingError, OSError) as e:
-            logger.error(f'Failed to load pickle file {out_base_name}_lakes.bin: {e}')
-            raise
-        logger.debug(f'Loaded pickle file {out_base_name}_lakes.bin')
+            logger.debug(f'Loaded pickle file {out_base_name}_lakes.bin')
+        except (pickle.UnpicklingError, OSError):
+            lake_file = out_base_name + '_Lakes.dat'
+            logger.warning(f'Failed to load pickle file {out_base_name}_lakes.bin. Attempting to reconstruct from {lake_file}...')
+            if not os.path.exists(lake_file):
+                logger.error(f'Missing {lake_file} to reconstruct lake info')
+                raise FileNotFoundError(f'Missing {lake_file} to reconstruct lake info')
+            _, lake_info = iwfm.iwfm_read_lake(lake_file)
+            logger.debug(f'Reconstructed lake_info from {lake_file}')
         if verbose:
             print('  Read model lakes')
 
