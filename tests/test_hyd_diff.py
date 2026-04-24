@@ -45,6 +45,7 @@ import os
 import sys
 import inspect
 import tempfile
+from unittest.mock import patch, mock_open
 
 # Add the iwfm directory to the path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -504,3 +505,132 @@ class TestHydDiffWithSyntheticData:
             data = lines[9].split()
             assert abs(float(data[1]) - 50.1233) < 0.0001
             assert abs(float(data[2]) - 100.5676) < 0.0001
+
+
+class TestHydDiffExceptionHandling:
+    """Test exception handling in hyd_diff."""
+
+    @patch('iwfm.debug.logger_setup.logger')
+    @patch('iwfm.file_test')
+    @patch('builtins.open')
+    def test_file1_read_exceptions(self, mock_open_func, mock_file_test, mock_logger):
+        """Test that FileNotFoundError is logged and raised for gwhyd_file_1."""
+        # Test FileNotFoundError
+        mock_open_func.side_effect = FileNotFoundError()
+
+        with pytest.raises(FileNotFoundError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('File not found: dummy_file1.out')
+
+        # Test PermissionError
+        mock_open_func.side_effect = PermissionError()
+        mock_logger.reset_mock()
+
+        with pytest.raises(PermissionError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('Permission denied reading file: dummy_file1.out')
+
+        # Test OSError
+        mock_open_func.side_effect = OSError('dummy OS error')
+        mock_logger.reset_mock()
+
+        with pytest.raises(OSError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('OS error reading file dummy_file1.out: dummy OS error')
+
+    @patch('iwfm.debug.logger_setup.logger')
+    @patch('iwfm.file_test')
+    @patch('builtins.open')
+    def test_file2_read_exceptions(self, mock_open_func, mock_file_test, mock_logger):
+        """Test that exceptions are logged and raised for gwhyd_file_2."""
+        # Set up the mock so that opening file 1 succeeds, but file 2 fails
+        mock_file1_content = "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10"
+
+        def mock_open_side_effect(filename, *args, **kwargs):
+            if filename == 'dummy_file1.out':
+                return mock_open(read_data=mock_file1_content)()
+            elif filename == 'dummy_file2.out':
+                raise FileNotFoundError()
+            return mock_open()()
+
+        mock_open_func.side_effect = mock_open_side_effect
+
+        with pytest.raises(FileNotFoundError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('File not found: dummy_file2.out')
+
+        def mock_open_permission_error(filename, *args, **kwargs):
+            if filename == 'dummy_file1.out':
+                return mock_open(read_data=mock_file1_content)()
+            elif filename == 'dummy_file2.out':
+                raise PermissionError()
+            return mock_open()()
+
+        mock_open_func.side_effect = mock_open_permission_error
+        mock_logger.reset_mock()
+
+        with pytest.raises(PermissionError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('Permission denied reading file: dummy_file2.out')
+
+        def mock_open_os_error(filename, *args, **kwargs):
+            if filename == 'dummy_file1.out':
+                return mock_open(read_data=mock_file1_content)()
+            elif filename == 'dummy_file2.out':
+                raise OSError('dummy OS error 2')
+            return mock_open()()
+
+        mock_open_func.side_effect = mock_open_os_error
+        mock_logger.reset_mock()
+
+        with pytest.raises(OSError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('OS error reading file dummy_file2.out: dummy OS error 2')
+
+    @patch('iwfm.debug.logger_setup.logger')
+    @patch('iwfm.file_test')
+    @patch('builtins.open')
+    def test_outname_write_exceptions(self, mock_open_func, mock_file_test, mock_logger):
+        """Test that exceptions are logged and raised for outname."""
+        # Both read operations succeed, write operation fails
+        mock_file1_content = "*1\n*2\n*3\n*4\n*5\n*6\n*7\n*8\n*9\n10 1.0\n11 2.0"
+        mock_file2_content = "*1\n*2\n*3\n*4\n*5\n*6\n*7\n*8\n*9\n10 0.5\n11 1.0"
+
+        def mock_open_permission_error(filename, mode='r', *args, **kwargs):
+            if filename == 'dummy_file1.out':
+                return mock_open(read_data=mock_file1_content)()
+            elif filename == 'dummy_file2.out':
+                return mock_open(read_data=mock_file2_content)()
+            elif filename == 'dummy_out.out' and mode == 'w':
+                raise PermissionError()
+            return mock_open()()
+
+        mock_open_func.side_effect = mock_open_permission_error
+
+        with pytest.raises(PermissionError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('Permission denied writing file: dummy_out.out')
+
+        def mock_open_os_error(filename, mode='r', *args, **kwargs):
+            if filename == 'dummy_file1.out':
+                return mock_open(read_data=mock_file1_content)()
+            elif filename == 'dummy_file2.out':
+                return mock_open(read_data=mock_file2_content)()
+            elif filename == 'dummy_out.out' and mode == 'w':
+                raise OSError('dummy OS error write')
+            return mock_open()()
+
+        mock_open_func.side_effect = mock_open_os_error
+        mock_logger.reset_mock()
+
+        with pytest.raises(OSError):
+            hyd_diff('dummy_file1.out', 'dummy_file2.out', 'dummy_out.out')
+
+        mock_logger.error.assert_called_with('OS error writing file dummy_out.out: dummy OS error write')
